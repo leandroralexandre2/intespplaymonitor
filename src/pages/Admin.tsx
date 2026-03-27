@@ -92,8 +92,8 @@ const Admin = () => {
         <div className="bg-card rounded-xl border border-border p-6 space-y-3 shadow-sm">
           <h3 className="text-sm font-display font-semibold text-card-foreground">Credenciais de teste</h3>
           <div className="text-xs text-muted-foreground space-y-1">
-            <p><strong>Aluno:</strong> aluno@confenplay.com / 123456</p>
-            <p><strong>Admin:</strong> admin@confenplay.com / admin123</p>
+            <p><strong>Aluno:</strong> aluno@intespplay.com / 123456</p>
+            <p><strong>Admin:</strong> admin@intespplay.com / admin123</p>
           </div>
         </div>
       </main>
