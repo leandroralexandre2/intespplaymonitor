@@ -25,7 +25,7 @@ const Login = () => {
       <div className="absolute top-4 right-4"><ThemeToggle /></div>
       <div className="w-full max-w-sm space-y-6 animate-fade-in-up">
         <div className="text-center space-y-1">
-          <h1 className="text-3xl font-display font-bold gradient-text">ConfenPlay</h1>
+          <h1 className="text-3xl font-display font-bold gradient-text">IntespPlay</h1>
           <p className="text-sm text-muted-foreground">Ambiente Virtual de Aprendizagem</p>
         </div>
 
@@ -51,8 +51,8 @@ const Login = () => {
           </Button>
 
           <div className="text-xs text-muted-foreground space-y-1 pt-2 border-t border-border">
-            <p><strong>Aluno:</strong> aluno@confenplay.com / 123456</p>
-            <p><strong>Admin:</strong> admin@confenplay.com / admin123</p>
+            <p><strong>Aluno:</strong> aluno@intespplay.com / 123456</p>
+            <p><strong>Admin:</strong> admin@intespplay.com / admin123</p>
           </div>
         </form>
       </div>
