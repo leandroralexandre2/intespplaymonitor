@@ -1,16 +1,52 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState, useRef } from 'react';
+import CheckInScreen from '@/components/CheckInScreen';
+import ExamScreen from '@/components/ExamScreen';
+import ExamReview from '@/components/ExamReview';
+import { clearAllData } from '@/lib/indexeddb';
 
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
-  return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
-    </div>
-  );
+type AppPhase = 'checkin' | 'exam' | 'success' | 'cancelled';
+
+const Index = () => {
+  const [phase, setPhase] = useState<AppPhase>('checkin');
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const sharedVideoRef = useRef<React.RefObject<HTMLVideoElement> | null>(null);
+
+  const handleStartExam = (vRef: React.RefObject<HTMLVideoElement>) => {
+    sharedVideoRef.current = vRef;
+    setPhase('exam');
+  };
+
+  const handleFinish = (ans: Record<number, string>) => {
+    setAnswers(ans);
+    setPhase('success');
+  };
+
+  const handleRestart = async () => {
+    await clearAllData();
+    setAnswers({});
+    setPhase('checkin');
+  };
+
+  if (phase === 'checkin') {
+    return <CheckInScreen onStartExam={handleStartExam} />;
+  }
+
+  if (phase === 'exam' && sharedVideoRef.current) {
+    return (
+      <ExamScreen
+        videoRef={sharedVideoRef.current}
+        onFinish={handleFinish}
+        onCancelled={() => setPhase('cancelled')}
+      />
+    );
+  }
+
+  if (phase === 'success' || phase === 'cancelled') {
+    return <ExamReview answers={answers} onRestart={handleRestart} />;
+  }
+
+  return null;
 };
-
-const Index = PlaceholderIndex;
 
 export default Index;
