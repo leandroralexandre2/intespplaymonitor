@@ -48,10 +48,13 @@ class AIModelManager {
   async detectFaces(video: HTMLVideoElement) {
     if (!this.loaded) return [];
     try {
-      return await faceapi
-        .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.4 }))
+      const results = await faceapi
+        .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.3 }))
         .withFaceLandmarks(true);
-    } catch {
+      console.log('[Proctoring] Faces detected:', results.length);
+      return results;
+    } catch (e) {
+      console.warn('[Proctoring] Face detection error:', e);
       return [];
     }
   }
@@ -59,8 +62,14 @@ class AIModelManager {
   async detectObjects(video: HTMLVideoElement) {
     if (!this.cocoModel) return [];
     try {
-      return await this.cocoModel.detect(video);
-    } catch {
+      const results = await this.cocoModel.detect(video);
+      const interesting = results.filter(r => r.score > 0.3);
+      if (interesting.length > 0) {
+        console.log('[Proctoring] Objects detected:', interesting.map(r => `${r.class}(${(r.score*100).toFixed(0)}%)`).join(', '));
+      }
+      return results;
+    } catch (e) {
+      console.warn('[Proctoring] Object detection error:', e);
       return [];
     }
   }
@@ -76,7 +85,8 @@ class AIModelManager {
     const faceWidth = rightJaw.x - leftJaw.x;
     const noseCenterOffset = noseTip.x - (leftJaw.x + faceWidth / 2);
     const ratio = Math.abs(noseCenterOffset) / faceWidth;
-    return ratio > 0.2;
+    console.log('[Proctoring] Head turn ratio:', ratio.toFixed(3));
+    return ratio > 0.15;
   }
 }
 
