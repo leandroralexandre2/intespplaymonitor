@@ -46,7 +46,7 @@ const Dashboard = () => {
       <header className="sticky top-0 z-40 bg-card/95 backdrop-blur border-b border-border">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
           <div>
-            <h1 className="text-lg font-display font-bold gradient-text">ConfenPlay</h1>
+            <h1 className="text-lg font-display font-bold gradient-text">IntespPlay</h1>
             <p className="text-xs text-muted-foreground">Olá, {user.name}</p>
           </div>
           <div className="flex items-center gap-2">
