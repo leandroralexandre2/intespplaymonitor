@@ -17,7 +17,7 @@ interface ExamScreenProps {
 const ExamScreen = ({ videoRef, onFinish, onCancelled }: ExamScreenProps) => {
   const [currentQ, setCurrentQ] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [timeLeft, setTimeLeft] = useState(EXAM_DURATION_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(() => getExamSettings().durationSeconds);
   const [showTimeline, setShowTimeline] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 

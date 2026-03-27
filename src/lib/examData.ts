@@ -36,5 +36,7 @@ export const examQuestions: Question[] = [
 ];
 
 export const EXAM_TITLE = "Prova de Anatomia Humana";
-export const EXAM_DURATION_SECONDS = 600; // 10 minutes
+// These are now dynamic — see src/lib/examSettings.ts
+// Kept as fallback defaults
+export const EXAM_DURATION_SECONDS = 600;
 export const MAX_INFRACTIONS = 3;
