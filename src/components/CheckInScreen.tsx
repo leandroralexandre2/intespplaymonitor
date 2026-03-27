@@ -83,7 +83,7 @@ const CheckInScreen = ({ videoRef, onCameraReady, onStartExam }: CheckInScreenPr
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="w-full max-w-lg space-y-6 animate-fade-in-up">
         <div className="text-center space-y-1">
-          <h1 className="text-3xl font-display font-bold gradient-text">ConfenPlay</h1>
+          <h1 className="text-3xl font-display font-bold gradient-text">IntespPlay</h1>
           <p className="text-sm text-muted-foreground">Ambiente Virtual de Aprendizagem</p>
         </div>
 
