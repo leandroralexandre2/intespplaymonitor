@@ -62,8 +62,14 @@ class AIModelManager {
   async detectObjects(video: HTMLVideoElement) {
     if (!this.cocoModel) return [];
     try {
-      return await this.cocoModel.detect(video);
-    } catch {
+      const results = await this.cocoModel.detect(video);
+      const interesting = results.filter(r => r.score > 0.3);
+      if (interesting.length > 0) {
+        console.log('[Proctoring] Objects detected:', interesting.map(r => `${r.class}(${(r.score*100).toFixed(0)}%)`).join(', '));
+      }
+      return results;
+    } catch (e) {
+      console.warn('[Proctoring] Object detection error:', e);
       return [];
     }
   }
