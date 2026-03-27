@@ -27,6 +27,8 @@ export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExa
   const headTurnTimerRef = useRef<number>(0);
   const noFaceTriggeredRef = useRef(false);
   const headTurnTriggeredRef = useRef(false);
+  const cellPhoneCooldownRef = useRef(false);
+  const tabSwitchCountRef = useRef(0);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const registerInfraction = useCallback(async (type: InfractionType, description: string) => {
@@ -49,6 +51,7 @@ export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExa
     };
 
     await saveInfraction(log);
+    console.log(`[Proctoring] INFRACTION #${currentCount}: ${type} — ${description}`);
 
     setState({
       infractionCount: currentCount,
@@ -63,23 +66,46 @@ export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExa
     setState(prev => ({ ...prev, showAlert: false, currentAlertLevel: null }));
   }, []);
 
-  // Tab switch detection
+  // Tab switch / blur detection
   useEffect(() => {
     if (!isExamActive || state.isCancelled) return;
 
-    const onBlur = () => {
-      if (infractionCountRef.current < MAX_INFRACTIONS) {
-        registerInfraction('tab_switch', 'Troca de aba ou perda de foco da janela detectada.');
+    const onVisibilityChange = () => {
+      if (document.hidden && infractionCountRef.current < MAX_INFRACTIONS) {
+        tabSwitchCountRef.current += 1;
+        registerInfraction(
+          'tab_switch',
+          `Troca de aba ou perda de foco detectada (${tabSwitchCountRef.current}x).`
+        );
       }
     };
 
+    const onBlur = () => {
+      if (infractionCountRef.current < MAX_INFRACTIONS) {
+        tabSwitchCountRef.current += 1;
+        registerInfraction(
+          'tab_switch',
+          `Janela perdeu o foco (${tabSwitchCountRef.current}x).`
+        );
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('blur', onBlur);
-    return () => window.removeEventListener('blur', onBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('blur', onBlur);
+    };
   }, [isExamActive, state.isCancelled, registerInfraction]);
 
-  // AI-based detection loop using singleton
+  // AI-based detection loop
   useEffect(() => {
-    if (!isExamActive || state.isCancelled || !aiModels.isReady()) return;
+    if (!isExamActive || state.isCancelled || !aiModels.isReady()) {
+      console.log('[Proctoring] Detection loop not starting:', { isExamActive, isCancelled: state.isCancelled, aiReady: aiModels.isReady() });
+      return;
+    }
+
+    console.log('[Proctoring] Starting AI detection loop');
 
     const runDetection = async () => {
       const video = videoRef.current;
@@ -89,6 +115,8 @@ export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExa
       const faces = await aiModels.detectFaces(video);
       if (faces.length === 0) {
         noFaceTimerRef.current += 1.5;
+        headTurnTimerRef.current = 0;
+        headTurnTriggeredRef.current = false;
         if (noFaceTimerRef.current >= 5 && !noFaceTriggeredRef.current) {
           noFaceTriggeredRef.current = true;
           if (infractionCountRef.current < MAX_INFRACTIONS) {
@@ -102,7 +130,7 @@ export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExa
         const detection = faces[0];
         if (detection.landmarks && aiModels.isHeadTurned(detection.landmarks)) {
           headTurnTimerRef.current += 1.5;
-          if (headTurnTimerRef.current >= 5 && !headTurnTriggeredRef.current) {
+          if (headTurnTimerRef.current >= 4 && !headTurnTriggeredRef.current) {
             headTurnTriggeredRef.current = true;
             if (infractionCountRef.current < MAX_INFRACTIONS) {
               registerInfraction('head_pose', 'Movimento suspeito — rosto virado para os lados detectado.');
@@ -114,12 +142,16 @@ export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExa
         }
       }
 
-      // Object detection (cell phone)
-      const objects = await aiModels.detectObjects(video);
-      const cellPhone = objects.find(o => o.class === 'cell phone' && o.score > 0.5);
-      if (cellPhone) {
-        if (infractionCountRef.current < MAX_INFRACTIONS) {
-          registerInfraction('cell_phone', 'Uso de celular detectado na imagem da câmera.');
+      // Object detection (cell phone) with cooldown
+      if (!cellPhoneCooldownRef.current) {
+        const objects = await aiModels.detectObjects(video);
+        const cellPhone = objects.find(o => o.class === 'cell phone' && o.score > 0.35);
+        if (cellPhone) {
+          if (infractionCountRef.current < MAX_INFRACTIONS) {
+            registerInfraction('cell_phone', `Uso de celular detectado na imagem da câmera (${(cellPhone.score * 100).toFixed(0)}% confiança).`);
+            cellPhoneCooldownRef.current = true;
+            setTimeout(() => { cellPhoneCooldownRef.current = false; }, 10000);
+          }
         }
       }
     };
