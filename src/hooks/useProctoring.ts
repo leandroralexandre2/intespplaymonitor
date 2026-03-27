@@ -1,7 +1,7 @@
 import { useRef, useCallback, useState, useEffect } from 'react';
 import { type InfractionLog, saveInfraction, captureFrame } from '@/lib/indexeddb';
 import { MAX_INFRACTIONS } from '@/lib/examData';
-import { useAIModels } from './useAIModels';
+import { aiModels } from '@/lib/aiModels';
 
 export type InfractionType = InfractionLog['type'];
 
@@ -14,7 +14,6 @@ interface ProctoringState {
 }
 
 export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExamActive: boolean) {
-  const { detectFaces, detectObjects, isHeadTurned } = useAIModels();
   const [state, setState] = useState<ProctoringState>({
     infractionCount: 0,
     lastInfraction: null,
@@ -35,7 +34,7 @@ export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExa
     infractionCountRef.current = currentCount;
 
     const level = Math.min(currentCount, 3) as 1 | 2 | 3;
-    
+
     let frameCapture = '';
     if (videoRef.current) {
       frameCapture = captureFrame(videoRef.current);
@@ -78,16 +77,16 @@ export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExa
     return () => window.removeEventListener('blur', onBlur);
   }, [isExamActive, state.isCancelled, registerInfraction]);
 
-  // AI-based detection loop
+  // AI-based detection loop using singleton
   useEffect(() => {
-    if (!isExamActive || state.isCancelled) return;
+    if (!isExamActive || state.isCancelled || !aiModels.isReady()) return;
 
     const runDetection = async () => {
       const video = videoRef.current;
       if (!video || video.readyState < 2) return;
 
       // Face detection
-      const faces = await detectFaces(video);
+      const faces = await aiModels.detectFaces(video);
       if (faces.length === 0) {
         noFaceTimerRef.current += 1.5;
         if (noFaceTimerRef.current >= 5 && !noFaceTriggeredRef.current) {
@@ -100,9 +99,8 @@ export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExa
         noFaceTimerRef.current = 0;
         noFaceTriggeredRef.current = false;
 
-        // Head pose check
         const detection = faces[0];
-        if (detection.landmarks && isHeadTurned(detection.landmarks)) {
+        if (detection.landmarks && aiModels.isHeadTurned(detection.landmarks)) {
           headTurnTimerRef.current += 1.5;
           if (headTurnTimerRef.current >= 5 && !headTurnTriggeredRef.current) {
             headTurnTriggeredRef.current = true;
@@ -117,7 +115,7 @@ export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExa
       }
 
       // Object detection (cell phone)
-      const objects = await detectObjects(video);
+      const objects = await aiModels.detectObjects(video);
       const cellPhone = objects.find(o => o.class === 'cell phone' && o.score > 0.5);
       if (cellPhone) {
         if (infractionCountRef.current < MAX_INFRACTIONS) {
@@ -130,7 +128,7 @@ export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExa
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [isExamActive, state.isCancelled, videoRef, detectFaces, detectObjects, isHeadTurned, registerInfraction]);
+  }, [isExamActive, state.isCancelled, videoRef, registerInfraction]);
 
   return { ...state, dismissAlert };
 }

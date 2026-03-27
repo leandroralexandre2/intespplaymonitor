@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import CheckInScreen from '@/components/CheckInScreen';
 import ExamScreen from '@/components/ExamScreen';
 import ExamReview from '@/components/ExamReview';
@@ -10,43 +10,50 @@ const Index = () => {
   const [phase, setPhase] = useState<AppPhase>('checkin');
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const videoRef = useRef<HTMLVideoElement>(null);
-  const sharedVideoRef = useRef<React.RefObject<HTMLVideoElement> | null>(null);
 
-  const handleStartExam = (vRef: React.RefObject<HTMLVideoElement>) => {
-    sharedVideoRef.current = vRef;
-    setPhase('exam');
-  };
-
-  const handleFinish = (ans: Record<number, string>) => {
+  const handleFinish = useCallback((ans: Record<number, string>) => {
     setAnswers(ans);
     setPhase('success');
-  };
+  }, []);
 
-  const handleRestart = async () => {
+  const handleRestart = useCallback(async () => {
     await clearAllData();
     setAnswers({});
     setPhase('checkin');
-  };
+  }, []);
 
-  if (phase === 'checkin') {
-    return <CheckInScreen onStartExam={handleStartExam} />;
-  }
-
-  if (phase === 'exam' && sharedVideoRef.current) {
-    return (
-      <ExamScreen
-        videoRef={sharedVideoRef.current}
-        onFinish={handleFinish}
-        onCancelled={() => setPhase('cancelled')}
+  // Hidden video element shared across all phases
+  return (
+    <>
+      <video
+        ref={videoRef}
+        autoPlay
+        playsInline
+        muted
+        style={{ position: 'absolute', opacity: 0, pointerEvents: 'none', width: 1, height: 1 }}
       />
-    );
-  }
 
-  if (phase === 'success' || phase === 'cancelled') {
-    return <ExamReview answers={answers} onRestart={handleRestart} />;
-  }
+      {phase === 'checkin' && (
+        <CheckInScreen
+          videoRef={videoRef}
+          onCameraReady={() => {}}
+          onStartExam={() => setPhase('exam')}
+        />
+      )}
 
-  return null;
+      {phase === 'exam' && (
+        <ExamScreen
+          videoRef={videoRef}
+          onFinish={handleFinish}
+          onCancelled={() => setPhase('cancelled')}
+        />
+      )}
+
+      {(phase === 'success' || phase === 'cancelled') && (
+        <ExamReview answers={answers} onRestart={handleRestart} />
+      )}
+    </>
+  );
 };
 
 export default Index;
