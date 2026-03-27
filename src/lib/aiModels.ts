@@ -48,10 +48,13 @@ class AIModelManager {
   async detectFaces(video: HTMLVideoElement) {
     if (!this.loaded) return [];
     try {
-      return await faceapi
-        .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.4 }))
+      const results = await faceapi
+        .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.3 }))
         .withFaceLandmarks(true);
-    } catch {
+      console.log('[Proctoring] Faces detected:', results.length);
+      return results;
+    } catch (e) {
+      console.warn('[Proctoring] Face detection error:', e);
       return [];
     }
   }
