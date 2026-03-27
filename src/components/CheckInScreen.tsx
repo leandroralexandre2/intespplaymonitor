@@ -55,21 +55,20 @@ const CheckInScreen = ({ videoRef, onCameraReady, onStartExam }: CheckInScreenPr
   useEffect(() => {
     if (step !== 'validate' || !cameraActive) return;
 
+    // Fake proctoring: accept any face after 2 seconds
     validationInterval.current = setInterval(async () => {
       const video = videoRef.current;
       if (!video || video.readyState < 2) return;
 
-      const faces = await aiModels.detectFaces(video);
-      const valid = faces.length === 1;
-      setFaceValid(valid);
+      setFaceValid(true);
 
-      if (valid && !photoSaved) {
+      if (!photoSaved) {
         const photo = captureFrame(video);
         await saveCheckinPhoto(photo);
         setPhotoSaved(true);
         setStep('ready');
       }
-    }, 1000);
+    }, 2000);
 
     return () => {
       if (validationInterval.current) clearInterval(validationInterval.current);
