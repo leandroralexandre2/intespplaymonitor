@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Clock, ChevronRight, ChevronLeft, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { examQuestions, EXAM_TITLE, EXAM_DURATION_SECONDS } from '@/lib/examData';
+import { examQuestions, EXAM_TITLE } from '@/lib/examData';
+import { getExamSettings } from '@/lib/examSettings';
 import CameraPreview from './CameraPreview';
 import PenaltyAlert from './PenaltyAlert';
 import PenaltyTimeline from './PenaltyTimeline';
