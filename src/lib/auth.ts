@@ -5,13 +5,13 @@ export interface User {
 }
 
 const USERS: Record<string, { password: string; user: User }> = {
-  'aluno@confenplay.com': {
+  'aluno@intespplay.com': {
     password: '123456',
-    user: { email: 'aluno@confenplay.com', name: 'Maria Silva', role: 'student' },
+    user: { email: 'aluno@intespplay.com', name: 'Maria Silva', role: 'student' },
   },
-  'admin@confenplay.com': {
+  'admin@intespplay.com': {
     password: 'admin123',
-    user: { email: 'admin@confenplay.com', name: 'Administrador', role: 'admin' },
+    user: { email: 'admin@intespplay.com', name: 'Administrador', role: 'admin' },
   },
 };
 
