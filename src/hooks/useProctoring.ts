@@ -66,12 +66,19 @@ export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExa
     setState(prev => ({ ...prev, showAlert: false, currentAlertLevel: null }));
   }, []);
 
-  // Tab switch / blur detection
+  // Tab switch / blur detection (single handler to avoid duplicates)
   useEffect(() => {
     if (!isExamActive || state.isCancelled) return;
 
-    const onVisibilityChange = () => {
-      if (document.hidden && infractionCountRef.current < MAX_INFRACTIONS) {
+    let lastBlurTime = 0;
+
+    const handleTabSwitch = () => {
+      const now = Date.now();
+      // Debounce: ignore if less than 2s since last trigger
+      if (now - lastBlurTime < 2000) return;
+      lastBlurTime = now;
+
+      if (infractionCountRef.current < MAX_INFRACTIONS) {
         tabSwitchCountRef.current += 1;
         registerInfraction(
           'tab_switch',
@@ -80,21 +87,15 @@ export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExa
       }
     };
 
-    const onBlur = () => {
-      if (infractionCountRef.current < MAX_INFRACTIONS) {
-        tabSwitchCountRef.current += 1;
-        registerInfraction(
-          'tab_switch',
-          `Janela perdeu o foco (${tabSwitchCountRef.current}x).`
-        );
-      }
+    const onVisibilityChange = () => {
+      if (document.hidden) handleTabSwitch();
     };
 
     document.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('blur', onBlur);
+    window.addEventListener('blur', handleTabSwitch);
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('blur', handleTabSwitch);
     };
   }, [isExamActive, state.isCancelled, registerInfraction]);
 
