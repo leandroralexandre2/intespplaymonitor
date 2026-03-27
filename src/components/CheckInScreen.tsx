@@ -1,44 +1,70 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Camera, Shield, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useCamera } from '@/hooks/useCamera';
-import { useAIModels } from '@/hooks/useAIModels';
 import { saveCheckinPhoto, captureFrame, clearAllData } from '@/lib/indexeddb';
+import { aiModels } from '@/lib/aiModels';
 import AILoadingScreen from './AILoadingScreen';
 import CameraPreview from './CameraPreview';
 
 interface CheckInScreenProps {
-  onStartExam: (videoRef: React.RefObject<HTMLVideoElement>) => void;
+  videoRef: React.RefObject<HTMLVideoElement>;
+  onCameraReady: () => void;
+  onStartExam: () => void;
 }
 
-const CheckInScreen = ({ onStartExam }: CheckInScreenProps) => {
-  const { videoRef, isActive, error, start } = useCamera();
-  const { status: aiStatus, loadingMessage, loadModels, detectFaces } = useAIModels();
+const CheckInScreen = ({ videoRef, onCameraReady, onStartExam }: CheckInScreenProps) => {
   const [faceValid, setFaceValid] = useState(false);
   const [photoSaved, setPhotoSaved] = useState(false);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState('');
   const [step, setStep] = useState<'permissions' | 'loading' | 'validate' | 'ready'>('permissions');
   const validationInterval = useRef<ReturnType<typeof setInterval> | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
   const requestCamera = useCallback(async () => {
-    await clearAllData();
-    await start();
-    setStep('loading');
-    await loadModels();
-    setStep('validate');
-  }, [start, loadModels]);
+    try {
+      await clearAllData();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: 640, height: 480, facingMode: 'user' },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+      setCameraActive(true);
+      setCameraError(null);
+      onCameraReady();
+
+      // Load AI models
+      setStep('loading');
+      setAiLoading(true);
+      await aiModels.load((msg) => setLoadingMessage(msg));
+      setAiLoading(false);
+      setStep('validate');
+    } catch (err) {
+      console.error('Camera/AI error:', err);
+      setCameraError('Câmera não disponível. Verifique as permissões.');
+    }
+  }, [videoRef, onCameraReady]);
 
   // Face validation loop
   useEffect(() => {
-    if (step !== 'validate' || !isActive) return;
+    if (step !== 'validate' || !cameraActive) return;
 
     validationInterval.current = setInterval(async () => {
-      if (!videoRef.current || videoRef.current.readyState < 2) return;
-      const faces = await detectFaces(videoRef.current);
+      const video = videoRef.current;
+      if (!video || video.readyState < 2) return;
+
+      const faces = await aiModels.detectFaces(video);
       const valid = faces.length === 1;
       setFaceValid(valid);
 
       if (valid && !photoSaved) {
-        const photo = captureFrame(videoRef.current);
+        const photo = captureFrame(video);
         await saveCheckinPhoto(photo);
         setPhotoSaved(true);
         setStep('ready');
@@ -48,22 +74,20 @@ const CheckInScreen = ({ onStartExam }: CheckInScreenProps) => {
     return () => {
       if (validationInterval.current) clearInterval(validationInterval.current);
     };
-  }, [step, isActive, videoRef, detectFaces, photoSaved]);
+  }, [step, cameraActive, videoRef, photoSaved]);
 
-  if (step === 'loading' && aiStatus === 'loading') {
+  if (step === 'loading' && aiLoading) {
     return <AILoadingScreen message={loadingMessage} />;
   }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="w-full max-w-lg space-y-6 animate-fade-in-up">
-        {/* Logo */}
         <div className="text-center space-y-1">
           <h1 className="text-3xl font-display font-bold gradient-text">ConfenPlay</h1>
           <p className="text-sm text-muted-foreground">Ambiente Virtual de Aprendizagem</p>
         </div>
 
-        {/* Card */}
         <div className="bg-card rounded-xl border border-border p-6 shadow-lg space-y-5">
           <div className="flex items-center gap-2">
             <Shield className="w-5 h-5 text-primary" />
@@ -77,10 +101,8 @@ const CheckInScreen = ({ onStartExam }: CheckInScreenProps) => {
               <p className="text-sm text-muted-foreground">
                 Para iniciar a prova monitorada, precisamos acessar sua câmera para verificação de identidade.
               </p>
-              {error && (
-                <div className="penalty-alert-cancel text-sm text-destructive">
-                  {error}
-                </div>
+              {cameraError && (
+                <div className="penalty-alert-cancel text-sm text-destructive">{cameraError}</div>
               )}
               <Button onClick={requestCamera} className="w-full gap-2">
                 <Camera className="w-4 h-4" />
@@ -91,16 +113,11 @@ const CheckInScreen = ({ onStartExam }: CheckInScreenProps) => {
 
           {(step === 'validate' || step === 'ready') && (
             <div className="space-y-4">
-              {/* Camera feed with face overlay */}
               <div className="relative aspect-[4/3] bg-muted rounded-lg overflow-hidden">
                 <CameraPreview videoRef={videoRef} isFloating={false} />
-                {/* Face circle overlay */}
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div
-                    className={`face-overlay-circle w-48 h-48 ${faceValid ? 'valid' : ''}`}
-                  />
+                  <div className={`face-overlay-circle w-48 h-48 ${faceValid ? 'valid' : ''}`} />
                 </div>
-                {/* Status badge */}
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2">
                   {faceValid ? (
                     <span className="flex items-center gap-1.5 bg-primary/90 text-primary-foreground text-xs font-semibold px-3 py-1.5 rounded-full">
@@ -118,7 +135,6 @@ const CheckInScreen = ({ onStartExam }: CheckInScreenProps) => {
 
               {step === 'ready' && (
                 <>
-                  {/* Warnings */}
                   <div className="bg-secondary rounded-lg p-4 space-y-2">
                     <h3 className="text-sm font-semibold text-secondary-foreground flex items-center gap-1.5">
                       <AlertTriangle className="w-4 h-4 text-warning" />
@@ -132,11 +148,7 @@ const CheckInScreen = ({ onStartExam }: CheckInScreenProps) => {
                       <li><strong>3 infrações cancelam a prova com nota zero.</strong></li>
                     </ul>
                   </div>
-
-                  <Button
-                    onClick={() => onStartExam(videoRef)}
-                    className="w-full gap-2 text-base py-5"
-                  >
+                  <Button onClick={onStartExam} className="w-full gap-2 text-base py-5">
                     <Shield className="w-5 h-5" />
                     Iniciar Prova
                   </Button>
