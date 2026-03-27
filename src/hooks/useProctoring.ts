@@ -14,6 +14,7 @@ interface ProctoringState {
 }
 
 export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExamActive: boolean) {
+  const MAX_INFRACTIONS = getExamSettings().maxInfractions;
   const [state, setState] = useState<ProctoringState>({
     infractionCount: 0,
     lastInfraction: null,
