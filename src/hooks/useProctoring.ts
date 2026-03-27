@@ -1,6 +1,6 @@
 import { useRef, useCallback, useState, useEffect } from 'react';
 import { type InfractionLog, saveInfraction, captureFrame } from '@/lib/indexeddb';
-import { MAX_INFRACTIONS } from '@/lib/examData';
+import { getExamSettings } from '@/lib/examSettings';
 import { aiModels } from '@/lib/aiModels';
 
 export type InfractionType = InfractionLog['type'];
@@ -14,6 +14,7 @@ interface ProctoringState {
 }
 
 export function useProctoring(videoRef: React.RefObject<HTMLVideoElement>, isExamActive: boolean) {
+  const MAX_INFRACTIONS = getExamSettings().maxInfractions;
   const [state, setState] = useState<ProctoringState>({
     infractionCount: 0,
     lastInfraction: null,

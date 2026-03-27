@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Clock, ChevronRight, ChevronLeft, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { examQuestions, EXAM_TITLE, EXAM_DURATION_SECONDS } from '@/lib/examData';
+import { examQuestions, EXAM_TITLE } from '@/lib/examData';
+import { getExamSettings } from '@/lib/examSettings';
 import CameraPreview from './CameraPreview';
 import PenaltyAlert from './PenaltyAlert';
 import PenaltyTimeline from './PenaltyTimeline';
@@ -16,7 +17,7 @@ interface ExamScreenProps {
 const ExamScreen = ({ videoRef, onFinish, onCancelled }: ExamScreenProps) => {
   const [currentQ, setCurrentQ] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [timeLeft, setTimeLeft] = useState(EXAM_DURATION_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(() => getExamSettings().durationSeconds);
   const [showTimeline, setShowTimeline] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
