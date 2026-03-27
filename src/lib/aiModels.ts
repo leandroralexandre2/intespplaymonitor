@@ -85,7 +85,8 @@ class AIModelManager {
     const faceWidth = rightJaw.x - leftJaw.x;
     const noseCenterOffset = noseTip.x - (leftJaw.x + faceWidth / 2);
     const ratio = Math.abs(noseCenterOffset) / faceWidth;
-    return ratio > 0.2;
+    console.log('[Proctoring] Head turn ratio:', ratio.toFixed(3));
+    return ratio > 0.15;
   }
 }
 
